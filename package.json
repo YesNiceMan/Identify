@@ -1,0 +1,22 @@
+{
+  "name": "medialens",
+  "version": "1.0.0",
+  "description": "MediaLens 洞鉴 —— 识别网页内容，一键提取页面中图片与各类媒体的源文件",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "web-scraper",
+    "media-extractor",
+    "image-downloader",
+    "cheerio"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.21.2"
+  }
+}

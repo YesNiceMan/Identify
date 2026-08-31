@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaLens 洞鉴 · 网页媒体源文件识别提取</title>
+  <meta name="description" content="输入网址，透视网页，一键提取页面中所有图片、视频、音频等媒体的源文件地址" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- ═══════════ 背景装饰层 ═══════════ -->
+  <div class="cosmos" aria-hidden="true">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+    <div class="starfield"></div>
+    <div class="grid-floor"></div>
+  </div>
+
+  <!-- ═══════════ 顶部导航 ═══════════ -->
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">
+        <svg viewBox="0 0 48 48" width="34" height="34">
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8b7cff"/><stop offset=".5" stop-color="#00e0ff"/><stop offset="1" stop-color="#ffd76b"/>
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="19" fill="none" stroke="url(#lg1)" stroke-width="3.5"/>
+          <ellipse cx="24" cy="24" rx="19" ry="7.5" fill="none" stroke="url(#lg1)" stroke-width="2" opacity=".55"/>
+          <circle cx="24" cy="24" r="6.5" fill="url(#lg1)"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>MediaLens</strong>
+        <em>洞鉴 · 网页媒体识别</em>
+      </span>
+    </a>
+    <nav class="topbar-nav">
+      <span class="nav-chip">支持 图片 / 视频 / 音频 / 图标 / 字体 / 嵌入</span>
+    </nav>
+  </header>
+
+  <!-- ═══════════ 主视区 ═══════════ -->
+  <main>
+    <section class="hero" id="hero">
+      <p class="hero-eyebrow">WEB MEDIA INTELLIGENCE</p>
+      <h1 class="hero-title">洞察网页<svg class="title-flair" viewBox="0 0 120 24"><path d="M2 18 C 30 4, 60 22, 118 8" fill="none" stroke="url(#lg1)" stroke-width="3" stroke-linecap="round"/></svg>尽收万象媒体</h1>
+      <p class="hero-sub">输入任意网址，深度解析 HTML、样式表与懒加载脚本 —— 将散落页面的图片、视频、音频、图标与字体源文件，一网打尽。</p>
+
+      <!-- 扫描表单 -->
+      <form class="scan-form" id="scanForm" autocomplete="off">
+        <div class="scan-input-wrap">
+          <svg class="input-globe ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.6 13.6 0 0 1 0 18"/><path d="M12 3a13.6 13.6 0 0 0 0 18"/>
+          </svg>
+          <input type="text" id="urlInput" placeholder="粘贴网页地址，如 https://example.com" spellcheck="false" />
+          <button type="button" class="input-clear" id="urlClear" aria-label="清空网址" title="清空">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+          <button type="submit" class="scan-btn" id="scanBtn">
+            <span class="scan-btn-label">开始扫描</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.2-4.2"/></svg>
+          </button>
+        </div>
+        <div class="scan-options">
+          <label class="opt-toggle">
+            <input type="checkbox" id="optDeep" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            深度探测体积与真实格式
+          </label>
+          <label class="opt-toggle">
+            <input type="checkbox" id="optCss" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            挖掘 CSS 样式表中的资源
+          </label>
+        </div>
+        <div class="quick-links" id="quickLinks">
+          <span class="quick-label">试一试：</span>
+          <!-- 示例站点由 JS 注入 -->
+        </div>
+      </form>
+    </section>
+
+    <!-- 加载动画 -->
+    <section class="scanning-stage hidden" id="scanningStage">
+      <div class="radar">
+        <div class="radar-ring"></div>
+        <div class="radar-ring d2"></div>
+        <div class="radar-ring d3"></div>
+        <div class="radar-core"></div>
+        <div class="radar-sweep"></div>
+      </div>
+      <p class="radar-status" id="radarStatus">正在建立连接…</p>
+    </section>
+
+    <!-- 错误提示 -->
+    <section class="error-panel hidden" id="errorPanel">
+      <div class="error-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div>
+        <h3>扫描中断</h3>
+        <p id="errorMsg"></p>
+      </div>
+    </section>
+
+    <!-- 结果区 -->
+    <section class="result-stage hidden" id="resultStage">
+
+      <!-- 页面档案卡 -->
+      <article class="dossier glass" id="dossierCard">
+        <div class="dossier-head">
+          <img class="dossier-favicon" id="dossierFavicon" alt="" />
+          <div class="dossier-title-block">
+            <h2 id="dossierTitle">页面标题</h2>
+            <a class="dossier-url" id="dossierUrl" target="_blank" rel="noopener"></a>
+            <p class="dossier-desc" id="dossierDesc"></p>
+          </div>
+          <div class="dossier-actions">
+            <button class="btn ghost" id="btnCopyAll" title="复制全部媒体链接">
+              <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+              复制全部链接
+            </button>
+            <button class="btn ghost" id="btnExportJson">
+              <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>
+              导出 JSON
+            </button>
+            <button class="btn ghost" id="btnExportCsv">
+              <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M12 3v18"/></svg>
+              导出 CSV
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 视图切换 -->
+      <div class="view-switch" id="viewSwitch">
+        <button class="vs-btn active" data-view="media">
+          <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          媒体画廊
+        </button>
+        <button class="vs-btn" data-view="text">
+          <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+          正文文字
+        </button>
+        <button class="vs-btn" data-view="layout">
+          <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/></svg>
+          原貌还原
+        </button>
+      </div>
+
+      <!-- ══ 媒体视图 ══ -->
+      <div id="mediaView">
+      <!-- 统计星盘 -->
+      <div class="stats-row" id="statsRow"></div>
+
+      <!-- 过滤工具栏 -->
+      <div class="toolbar">
+        <div class="filter-tabs" id="filterTabs"></div>
+        <div class="toolbar-right">
+          <div class="search-box">
+            <svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.2-4.2"/></svg>
+            <input type="text" id="searchInput" placeholder="搜索文件名 / 来源…" />
+            <button type="button" class="input-clear" id="searchClear" aria-label="清除搜索" title="清除">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <select class="sort-select" id="sortSelect">
+            <option value="order">按页面出现顺序</option>
+            <option value="size-desc">按体积从大到小</option>
+            <option value="size-asc">按体积从小到大</option>
+            <option value="name">按名称排序</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 媒体画廊 -->
+      <div class="gallery" id="gallery"></div>
+      <div class="empty-filter hidden" id="emptyFilter">
+        <p>没有符合当前筛选条件的媒体。</p>
+      </div>
+      </div>
+
+      <!-- ══ 文字视图 ══ -->
+      <div id="textView" class="hidden">
+        <div class="reader glass">
+          <header class="reader-head">
+            <p class="reader-eyebrow">PAGE TEXT · 正文提取</p>
+            <h2 class="reader-title" id="readerTitle"></h2>
+            <p class="reader-meta" id="readerMeta"></p>
+            <div class="reader-rule"><i></i><b>❖</b><i></i></div>
+            <div class="reader-actions">
+              <button class="btn ghost sm" id="btnCopyText">
+                <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                复制全文
+              </button>
+              <button class="btn ghost sm" id="btnExportTxt">
+                <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg>
+                导出 TXT
+              </button>
+              <button class="btn ghost sm" id="btnExportMd">
+                <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
+                导出 Markdown
+              </button>
+            </div>
+          </header>
+          <article class="tb-blocks" id="textBlocks"></article>
+        </div>
+      </div>
+
+      <!-- ══ 原貌还原视图 ══ -->
+      <div id="layoutView" class="hidden">
+        <div class="layout-toolbar">
+          <span class="lt-hint">
+            <svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/></svg>
+            原貌还原 · 已剔除导航与页脚等外围结构，正文区域按站点原始样式呈现
+          </span>
+          <span class="sb-flex"></span>
+          <button class="btn ghost sm" id="btnLayoutRefresh">
+            <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            重新加载
+          </button>
+          <button class="btn ghost sm" id="btnLayoutExport">
+            <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出快照 HTML
+          </button>
+        </div>
+        <div class="layout-frame-wrap glass">
+          <iframe id="layoutFrame" title="网页正文原貌还原"
+                  sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+          <div class="layout-loading hidden" id="layoutLoading">
+            <span class="lt-spinner"></span>正在按原始样式渲染正文…
+          </div>
+          <div class="layout-empty hidden" id="layoutEmpty"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 返回顶部 -->
+    <button class="back-top" id="backTop" aria-label="返回顶部" title="返回顶部">
+      <svg viewBox="0 0 52 52" aria-hidden="true">
+        <circle class="bt-track" cx="26" cy="26" r="22"/>
+        <circle class="bt-bar" id="backTopRing" cx="26" cy="26" r="22"/>
+      </svg>
+      <span class="bt-arrow">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+      </span>
+    </button>
+
+    <!-- 悬浮批量操作栏（勾选任意卡片后自动出现） -->
+    <div class="selection-bar hidden" id="selectionBar">
+      <label class="sb-check">
+        <input type="checkbox" id="sbSelectAllFiltered" />
+        <span></span>全选当前结果
+      </label>
+      <span class="sb-divider"></span>
+      <span class="sb-count" id="selCount">已选 0 项</span>
+      <span class="sb-size" id="selSize"></span>
+      <span class="sb-flex"></span>
+      <button class="btn ghost sm" id="btnClearSelection">
+        <svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        清空
+      </button>
+      <button class="btn solid sm" id="btnBatchDownload">
+        <svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        打包下载 ZIP
+      </button>
+    </div>
+  </main>
+
+  <!-- ═══════════ 灯箱预览 ═══════════ -->
+  <div class="lightbox hidden" id="lightbox">
+    <button class="lb-close" id="lbClose" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <button class="lb-arrow lb-prev" id="lbPrev" aria-label="上一个">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button class="lb-arrow lb-next" id="lbNext" aria-label="下一个">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <figure class="lb-body">
+      <div class="lb-stage" id="lbStage"></div>
+      <figcaption class="lb-meta">
+        <h4 id="lbName"></h4>
+        <p id="lbInfo"></p>
+        <div class="lb-actions">
+          <a class="btn solid sm" id="lbOpen" target="_blank" rel="noopener">打开原图</a>
+          <a class="btn ghost sm" id="lbDownload">下载文件</a>
+          <button class="btn ghost sm" id="lbCopyLink">复制链接</button>
+        </div>
+      </figcaption>
+    </figure>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <footer class="footer">
+    <p>MediaLens 洞鉴 · 仅用于学习与技术研究的公开网页内容分析 · 请尊重目标站点的版权与 robots 协议</p>
+  </footer>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
